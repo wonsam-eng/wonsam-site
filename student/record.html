@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>기록</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.sum{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;margin-top:6px}
+.sum div{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 4px;text-align:center}
+.sum b{display:block;font-size:19px;color:var(--navy);font-variant-numeric:tabular-nums}
+.sum span{font-size:12px;color:var(--sub)}
+.log{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.log .d{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:8px;padding:9px 12px;border-top:1px solid var(--line);font-size:14px}
+.log .d:first-child{border-top:0}
+.log .dt{font-weight:700;color:var(--navy)}
+.log .dt small{display:block;font-weight:400;color:var(--sub);font-size:12px}
+.log ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:4px 6px}
+.log li{font-size:13px;padding:2px 8px;border-radius:99px;background:#eef0f7;color:var(--ink)}
+.log li.ok{background:#eaf6ef;color:#1f5e3a}
+.log li.no{background:#fbecea;color:#a3342b}
+.log li.off{background:none;color:var(--done);padding-left:0}
+</style>
+</head>
+<body>
+<header>
+  <div class="hb">
+    <div class="row1"><span>원샘영어 학습실 · 김예시</span><a href="../index.html">로그아웃</a></div>
+    <h1>기록</h1>
+    <p class="date" id="date"></p>
+  </div>
+</header>
+<main>
+  <h2>최근 7일</h2>
+  <div class="notice" style="margin-top:0"><b>연속</b><span id="streak"></span></div>
+  <div class="sum" id="sum"></div>
+  <h2>날짜별</h2>
+  <div class="log" id="log"></div>
+  <p class="note">초록은 완료·통과, 빨강은 미완료·재시입니다. 이 기록이 그대로 부모님 카톡 알림에 들어갑니다. 지난 날짜는 예시입니다.</p>
+</main>
+<nav>
+  <a href="index.html"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>알림장</a>
+  <a href="study.html"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>학습</a>
+  <a href="schedule.html"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>일정</a>
+  <a class="on" href="record.html"><svg viewBox="0 0 24 24"><path d="M5 19V10M12 19V5M19 19v-6"/></svg>기록</a>
+</nav>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const day = d => `${d.getMonth()+1}/${d.getDate()}`, wd = d => '일월화수목금토'[d.getDay()];
+  const today = new Date();
+  $('date').textContent = `${String(today.getFullYear()).slice(2)}년 ${today.getMonth()+1}월 ${today.getDate()}일(${wd(today)})`;
+  const get = k => { try { return JSON.parse(localStorage.getItem(k)||'null'); } catch(e) { return null; } };
+
+  // 오늘: 이 기기에서 한 것
+  const items = [['수업 출석','ok']];
+  const hw = get('wsHw');
+  items.push(hw && hw.length ? ['숙제 적음','ok'] : ['숙제 기록 없음','no']);
+  const vr = get('wsVoc'); const tries = (vr && vr.tries) || [];
+  if (tries.length) { const t = tries[tries.length-1], f = t.total-t.right >= 3; items.push([`단어 ${t.right}/${t.total}${f?' 재시':''}${tries.length>1?` (${tries.length}회)`:''}`, f?'no':'ok']); }
+  else items.push(['단어 시험 안 봄','no']);
+  const lec = get('wsLec') || {};
+  ['20','21'].forEach(id => { const r = lec['v'+id]; if (!r) return;
+    if (r.done) items.push([`강의 ${id}번 시청`,'ok']); else if (r.max > 1) items.push([`강의 ${id}번 보는 중`,'']);
+    if (r.quiz) items.push([`퀴즈 ${id}번 ${r.quiz}`,'ok']); });
+
+  // 지난 날짜 예시
+  const ago = n => { const d = new Date(today); d.setDate(d.getDate()-n); return d; };
+  const days = [
+    [today, items],
+    [ago(1), [['수업 출석','ok'],['숙제 적음','ok'],['단어 38/40','ok'],['강의 19번 시청','ok'],['퀴즈 19번 3/3','ok']]],
+    [ago(2), [['숙제 확인 6/6','ok'],['단어 36/40 재시','no'],['단어 재시 39/40','ok']]],
+    [ago(3), [['숙제 확인 4/6','no'],['단어 시험 안 봄','no']]],
+    [ago(4), [['수업 출석','ok'],['숙제 적음','ok'],['단어 40/40','ok'],['강의 18번 시청','ok'],['퀴즈 18번 2/3','ok']]],
+    [ago(5), [['학습 없음','off']]],
+    [ago(6), [['숙제 확인 6/6','ok'],['단어 37/40','ok']]]
+  ];
+  $('log').innerHTML = days.map(([d,l],i) => `<div class="d"><div class="dt">${day(d)}(${wd(d)})${i===0?'<small>오늘</small>':''}</div><ul>${l.map(([t,c])=>`<li class="${c}">${esc(t)}</li>`).join('')}</ul></div>`).join('');
+
+  const flat = days.flatMap(x=>x[1]);
+  const vocN = flat.filter(([t])=>/^단어 \d/.test(t)).length;
+  const reN = flat.filter(([t])=>/재시$|재시 \(/.test(t)).length;
+  const lecN = flat.filter(([t])=>/시청$/.test(t)).length;
+  const hwOk = days.filter(([,l])=>l.some(([t,c])=>/^숙제/.test(t) && c==='ok')).length;
+  const attN = flat.filter(([t])=>t==='수업 출석').length;
+  let streak = 0; for (const [,l] of days) { if (l.some(([t,c])=>/^숙제/.test(t) && c==='ok')) streak++; else break; }
+  $('streak').textContent = streak ? `숙제 ${streak}일 연속 완료 중` : '오늘 숙제를 완료하면 연속 기록이 시작돼요';
+  $('sum').innerHTML = [[`${attN}회`,'출석'],[`${hwOk}일`,'숙제 완료'],[`${vocN}회`,'단어 시험'],[`${lecN}개`,'강의 시청']]
+    .map(([b,s])=>`<div><b>${b}</b><span>${s}</span></div>`).join('');
+}
+</script>
+</body>
+</html>

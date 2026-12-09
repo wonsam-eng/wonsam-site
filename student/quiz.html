@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>지문 퀴즈</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+body{padding-bottom:24px}
+.q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:14px}
+.q small{display:block;font-size:13px;color:var(--sub)}
+.q strong{display:block;font-size:17px;margin-top:4px;color:var(--ink)}
+.ch{display:grid;gap:8px;margin-top:10px}
+.ch button{min-height:52px;border:1px solid var(--line);border-radius:10px;background:#fff;font:500 15px "Noto Sans KR",sans-serif;color:var(--ink);text-align:left;padding:8px 14px;cursor:pointer;display:flex;gap:10px;align-items:center}
+.ch button i{font-style:normal;font-weight:700;color:var(--sub);width:1.2em;flex:none}
+.ch button.ok{border-color:#2f7a4f;background:#eaf6ef}
+.ch button.no{border-color:#a3342b;background:#fbecea}
+.rs{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px 16px;text-align:center;margin-top:14px}
+.rs .sc{font-size:40px;font-weight:700;color:var(--navy);line-height:1.2}
+.rs p{margin:4px 0 0;color:var(--sub);font-size:14px}
+</style>
+</head>
+<body>
+<header>
+  <div class="hb">
+    <div class="row1"><span id="top">지문 퀴즈</span><a href="study.html">학습으로</a></div>
+    <h1 id="ttl">문제 1 / 3</h1>
+    <div class="bar"><div class="t"><i id="prog"></i></div><span id="cnt"></span></div>
+  </div>
+</header>
+<main id="main"></main>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const id = new URLSearchParams(location.search).get('v') === '21' ? '21' : '20';
+  $('top').textContent = `지문 퀴즈 · ${id}번`;
+  // 예시 문제. 실제로는 관리실에서 지문별로 등록
+  const qs = [
+    {k:'주제', q:'글의 주제로 가장 알맞은 것은?', c:['스마트폰 사용이 수면에 미치는 영향','운동이 기억력에 주는 도움','독서 습관을 기르는 방법','온라인 수업의 장단점'], a:0},
+    {k:'요지', q:'글쓴이가 가장 말하고 싶은 것은?', c:['잠들기 전 화면을 보는 시간을 줄여야 한다','밤에 공부하는 것이 효율적이다','수면 시간은 사람마다 다르다','스마트폰은 학습에 꼭 필요하다'], a:0},
+    {k:'내용 일치', q:'글의 내용과 일치하지 않는 것은?', c:['푸른 빛은 잠을 늦출 수 있다','연구는 청소년을 대상으로 했다','화면 사용 시간은 수면과 관계없다','잠들기 1시간 전부터 줄이라고 권한다'], a:2}
+  ];
+  const N = qs.length; let cur = 0, right = 0, lock = false;
+  const show = () => {
+    const q = qs[cur];
+    $('ttl').textContent = `문제 ${cur+1} / ${N}`;
+    $('prog').style.width = Math.round(cur/N*100)+'%'; $('cnt').textContent = `${cur} / ${N}`;
+    $('main').innerHTML = `<div class="q"><small>${esc(q.k)}</small><strong>${esc(q.q)}</strong></div>
+      <div class="ch">${q.c.map((c,i)=>`<button type="button" data-i="${i}"><i>${i+1}</i>${esc(c)}</button>`).join('')}</div>
+      <p class="note">화면 속 문제는 예시입니다.</p>`;
+    lock = false;
+  };
+  $('main').addEventListener('click', e => {
+    const b = e.target.closest('.ch button'); if (!b || lock) return;
+    lock = true;
+    const q = qs[cur], i = +b.dataset.i, ok = i === q.a;
+    if (ok) right++;
+    b.classList.add(ok?'ok':'no');
+    if (!ok) b.parentNode.children[q.a].classList.add('ok');
+    setTimeout(() => { cur++; cur < N ? show() : finish(); }, ok ? 450 : 1100);
+  });
+  const finish = () => {
+    let rec = {}; try { rec = JSON.parse(localStorage.getItem('wsLec')||'{}'); } catch(e) {}
+    (rec['v'+id] = rec['v'+id] || {}).quiz = `${right}/${N}`;
+    try { localStorage.setItem('wsLec', JSON.stringify(rec)); } catch(e) {}
+    $('ttl').textContent = '퀴즈 끝'; $('prog').style.width = '100%'; $('cnt').textContent = `${N} / ${N}`;
+    $('main').innerHTML = `<div class="rs"><div class="sc">${right} / ${N}</div><p>${id}번 지문 퀴즈 결과가 기록되었습니다.</p></div>
+      <a class="submit" href="study.html" style="display:grid;place-items:center;text-decoration:none">학습으로</a>`;
+  };
+  show();
+}
+</script>
+</body>
+</html>

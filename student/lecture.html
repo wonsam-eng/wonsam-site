@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>지문 강의</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+body{padding-bottom:24px}
+.pl{background:#000;border-radius:12px;overflow:hidden;margin-top:14px;position:relative}
+.pl video{display:block;width:100%;aspect-ratio:16/9;background:#000}
+.pl .big{position:absolute;inset:0;margin:auto;width:68px;height:68px;border-radius:50%;border:0;background:#ffffffe6;color:var(--navy);display:grid;place-items:center;cursor:pointer}
+.pl .big svg{width:28px;height:28px;fill:currentColor}
+.pl.playing .big{display:none}
+.ctl{background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-top:8px}
+.tl{position:relative;height:28px;cursor:pointer;touch-action:none}
+.tl .rail,.tl .seen,.tl .now{position:absolute;left:0;top:11px;height:6px;border-radius:3px}
+.tl .rail{right:0;background:#e3e5ef}
+.tl .seen{background:#c9cbe4;width:0}
+.tl .now{background:linear-gradient(90deg,#e6cd92,#c9a65f);width:0}
+.tl .dot{position:absolute;top:6px;width:16px;height:16px;margin-left:-8px;border-radius:50%;background:var(--navy);left:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:6px}
+.pp{min-height:40px;min-width:64px;border:0;border-radius:8px;background:var(--navy);color:#fff;font:700 15px "Noto Sans KR",sans-serif;cursor:pointer}
+.tt{font-size:14px;color:var(--sub);font-variant-numeric:tabular-nums}
+.sp{display:flex;gap:4px;background:#e7e9f2;border-radius:8px;padding:3px}
+.sp button{min-height:34px;min-width:46px;border:0;border-radius:6px;background:none;font:500 14px "Noto Sans KR",sans-serif;color:var(--sub);cursor:pointer}
+.sp button.on{background:#fff;color:var(--navy);font-weight:700;box-shadow:0 1px 3px #0001}
+.st{font-size:13px;color:var(--sub);margin:8px 2px 0}
+.fin{display:none;background:#fff;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:8px;text-align:center}
+.fin.on{display:block}
+.fin b{display:block;font-size:17px;color:var(--navy)}
+.fin p{margin:4px 0 12px;font-size:14px;color:var(--sub)}
+.fin a{display:grid;place-items:center;min-height:50px;border-radius:10px;text-decoration:none;font:700 16px "Noto Sans KR",sans-serif;color:var(--navy);background:linear-gradient(180deg,#e6cd92,#c9a65f);box-shadow:inset 0 1px 0 #f3e3b9}
+</style>
+</head>
+<body>
+<header>
+  <div class="hb">
+    <div class="row1"><span>지문 강의</span><a href="study.html">학습으로</a></div>
+    <h1 id="ttl">지문 강의 · 20번</h1>
+    <p class="date" id="sub">모의고사 3월 20번</p>
+  </div>
+</header>
+<main>
+  <div class="pl" id="pl">
+    <video id="v" src="media/sample.mp4" playsinline preload="metadata" disablepictureinpicture controlslist="nodownload noplaybackrate"></video>
+    <button class="big" id="big" type="button" aria-label="재생"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></button>
+  </div>
+  <div class="ctl">
+    <div class="tl" id="tl" role="slider" aria-label="재생 위치" tabindex="0"><div class="rail"></div><div class="seen" id="seen"></div><div class="now" id="now"></div><div class="dot" id="dot"></div></div>
+    <div class="row">
+      <button class="pp" id="pp" type="button">재생</button>
+      <span class="tt" id="tt">0:00 / 0:00</span>
+      <div class="sp" id="sp" aria-label="재생 속도"><button type="button" data-r="1" class="on">1.0배</button><button type="button" data-r="1.2">1.2배</button></div>
+    </div>
+    <p class="st" id="st">본 곳까지만 되돌려 볼 수 있고, 안 본 부분은 건너뛸 수 없습니다.</p>
+  </div>
+  <div class="fin" id="fin">
+    <b>강의를 끝까지 들었어요</b>
+    <p id="fint">시청 기록이 저장되었습니다.</p>
+    <a id="goq" href="quiz.html?v=20">지문 퀴즈 풀기</a>
+  </div>
+  <p class="note">화면 속 영상은 30초짜리 예시입니다. 실제 강의는 관리실에서 올린 영상이 나옵니다.</p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const toast = m => { const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2200); };
+  const fmt = s => `${Math.floor(s/60)}:${String(Math.floor(s%60)).padStart(2,'0')}`;
+  const id = new URLSearchParams(location.search).get('v') === '21' ? '21' : '20';
+  $('ttl').textContent = `지문 강의 · ${id}번`; $('sub').textContent = `모의고사 3월 ${id}번`;
+  $('goq').href = `quiz.html?v=${id}`;
+  const KEY = 'wsLec';
+  let rec = {}; try { rec = JSON.parse(localStorage.getItem(KEY)||'{}'); } catch(e) {}
+  const me = rec['v'+id] || (rec['v'+id] = {max:0, done:false});
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(rec)); } catch(e) {} };
+
+  const v = $('v'), MAXR = 1.2;
+  let max = me.max || 0, rate = 1;
+  const dur = () => v.duration || 0;
+  const draw = () => {
+    const d = dur() || 1;
+    $('seen').style.width = Math.min(100, max/d*100)+'%';
+    $('now').style.width = Math.min(100, v.currentTime/d*100)+'%';
+    $('dot').style.left = Math.min(100, v.currentTime/d*100)+'%';
+    $('tt').textContent = `${fmt(v.currentTime)} / ${fmt(dur())}`;
+  };
+  const finish = () => {
+    me.done = true; me.max = dur(); me.at = new Date().toISOString(); save();
+    $('fin').classList.add('on');
+    $('fint').textContent = `${fmt(dur())} 강의를 모두 시청했습니다. 시청 기록이 저장되었습니다.`;
+    $('fin').scrollIntoView({behavior:'smooth', block:'nearest'});
+  };
+  v.addEventListener('loadedmetadata', () => { if (me.done) { max = dur(); $('fin').classList.add('on'); } draw(); });
+  v.addEventListener('timeupdate', () => {
+    if (v.currentTime > max + 1.5) { v.currentTime = max; toast('안 본 부분은 건너뛸 수 없어요.'); }
+    else if (!v.seeking) max = Math.max(max, v.currentTime);
+    me.max = max; draw();
+  });
+  let last = 0;
+  setInterval(() => { if (!v.paused && Date.now()-last > 5000) { last = Date.now(); save(); } }, 1000);
+  v.addEventListener('ended', () => { if (max >= dur() - 1.5) finish(); });
+  v.addEventListener('ratechange', () => { if (v.playbackRate > MAXR) v.playbackRate = rate; });
+  const setPlay = on => { $('pl').classList.toggle('playing', on); $('pp').textContent = on ? '멈춤' : '재생'; };
+  v.addEventListener('play', () => setPlay(true));
+  v.addEventListener('pause', () => { setPlay(false); save(); });
+  const toggle = () => v.paused ? v.play() : v.pause();
+  $('big').addEventListener('click', toggle); $('pp').addEventListener('click', toggle); v.addEventListener('click', toggle);
+  $('sp').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    rate = Math.min(MAXR, +b.dataset.r); v.playbackRate = rate;
+    [...$('sp').children].forEach(x => x.classList.toggle('on', x === b));
+  });
+  const seekTo = x => {
+    const r = $('tl').getBoundingClientRect(), t = Math.max(0, Math.min(1, (x - r.left)/r.width)) * dur();
+    if (t > max + 0.5) { v.currentTime = max; toast('안 본 부분은 건너뛸 수 없어요.'); } else v.currentTime = t;
+    draw();
+  };
+  $('tl').addEventListener('pointerdown', e => seekTo(e.clientX));
+  $('tl').addEventListener('keydown', e => {
+    if (e.key === 'ArrowLeft') v.currentTime = Math.max(0, v.currentTime - 5);
+    if (e.key === 'ArrowRight') v.currentTime = Math.min(max, v.currentTime + 5);
+  });
+  window.addEventListener('pagehide', save);
+}
+</script>
+</body>
+</html>

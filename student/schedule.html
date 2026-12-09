@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>일정</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.mh{display:flex;align-items:center;justify-content:space-between;margin:12px 2px 6px}
+.mh b{font-size:17px;color:var(--navy)}
+.mh button{min-width:44px;min-height:40px;border:1px solid var(--line);background:#fff;border-radius:8px;font-size:18px;color:var(--navy);cursor:pointer}
+.cal{background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}
+.cal .w{font-size:12px;text-align:center;color:var(--sub);padding:2px 0}
+.cal .w:first-child,.cal .sun{color:#c0392b}
+.cal .sat{color:#2c5fb3}
+.cal button{min-height:46px;border:0;border-radius:8px;background:none;font:500 14px "Noto Sans KR",sans-serif;color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding-top:5px;gap:3px;cursor:pointer}
+.cal button.out{visibility:hidden}
+.cal button.today{box-shadow:inset 0 0 0 2px #c9a65f}
+.cal button.sel{background:var(--navy);color:#fff}
+.cal .dots{display:flex;gap:2px;height:6px}
+.cal .dots i{width:6px;height:6px;border-radius:50%}
+.lg{display:flex;flex-wrap:wrap;gap:4px 10px;margin:6px 4px 0;font-size:12px;color:var(--sub)}
+.lg span{display:inline-flex;align-items:center;gap:4px}
+.lg i{width:8px;height:8px;border-radius:50%;display:inline-block}
+.day{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.day .ev{display:flex;align-items:center;gap:10px;padding:9px 14px;border-top:1px solid var(--line);font-size:15px}
+.day .ev:first-child{border-top:0}
+.day .ev i{width:8px;height:8px;border-radius:50%;flex:none}
+.day .ev small{margin-left:auto;font-size:12px;color:var(--sub);flex:none}
+.day .ev button{margin-left:auto;border:0;background:none;color:var(--sub);font-size:13px;min-height:32px;cursor:pointer}
+.day .empty{padding:10px 14px;font-size:14px;color:var(--done)}
+.add{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:8px}
+.add input{font:16px "Noto Sans KR",sans-serif;min-height:44px;padding:0 12px;border:1px solid #d5d8e6;border-radius:8px}
+.add button{min-height:44px;padding:0 16px;border:0;border-radius:8px;font:700 15px "Noto Sans KR",sans-serif;color:#fff;background:var(--navy);cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+  <div class="hb">
+    <div class="row1"><span>원샘영어 학습실 · 김예시</span><a href="../index.html">로그아웃</a></div>
+    <h1>일정</h1>
+    <p class="date" id="date"></p>
+  </div>
+</header>
+<main>
+  <div class="mh"><button type="button" id="prev" aria-label="이전 달">‹</button><b id="ym"></b><button type="button" id="next" aria-label="다음 달">›</button></div>
+  <div class="cal" id="cal"></div>
+  <div class="lg" id="lg"></div>
+  <h2 id="dh"></h2>
+  <div class="day" id="day"></div>
+  <form class="add" id="add"><input id="memo" maxlength="40" placeholder="내 일정 추가 (예: 수행평가, 다른 학원)" aria-label="내 일정"><button>추가</button></form>
+  <p class="note">학교 일정과 모의고사 날짜는 예시입니다. 실제로는 원장님이 넣거나 교육청 학사일정에서 자동으로 불러옵니다.</p>
+</main>
+<nav>
+  <a href="index.html"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>알림장</a>
+  <a href="study.html"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>학습</a>
+  <a class="on" href="schedule.html"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>일정</a>
+  <a href="record.html"><svg viewBox="0 0 24 24"><path d="M5 19V10M12 19V5M19 19v-6"/></svg>기록</a>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const toast = m => { const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2200); };
+  const WD = '일월화수목금토';
+  const today = new Date(); today.setHours(0,0,0,0);
+  $('date').textContent = `${String(today.getFullYear()).slice(2)}년 ${today.getMonth()+1}월 ${today.getDate()}일(${WD[today.getDay()]})`;
+  const key = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+
+  const K = {
+    cls:{c:'#1a1c5c', n:'학원'},
+    hw:{c:'#c9a65f', n:'숙제·단어'},
+    exam:{c:'#c0392b', n:'수능·모의고사'},
+    sch:{c:'#2f7a4f', n:'학교'},
+    me:{c:'#8a8fae', n:'내 일정'}
+  };
+  // 원장님이 넣는 일정 + 자동 일정 (예시)
+  const fixed = {};
+  const put = (k, kind, t) => (fixed[k] = fixed[k] || []).push({kind, t});
+  // 학원 수업: 화·금, 클리닉: 토 (예시) / 다음 수업 전날까지 숙제
+  for (let d = new Date(2026,11,1); d <= new Date(2027,2,31); d.setDate(d.getDate()+1)) {
+    const w = d.getDay(), k = key(d);
+    if (w === 2 || w === 5) put(k,'cls','영어 수업 6:00');
+    if (w === 6) put(k,'cls','단어 클리닉 (종이 시험)');
+    if (w === 1 || w === 4) put(k,'hw','숙제·단어 시험 마감');
+  }
+  put('2026-12-24','cls','휴원 (예시)');
+  put('2026-12-31','sch','○○고 방학식 (예시)');
+  put('2027-01-02','sch','○○고 방학 중 보충 시작 (예시)');
+  put('2027-02-01','sch','○○고 개학 (예시)');
+  put('2027-03-02','sch','○○고 입학식·개학 (예시)');
+  put('2027-03-24','exam','3월 전국연합학력평가 (날짜 발표 전·예시)');
+  put('2027-01-15','cls','예비고1 단어 레벨 테스트 (예시)');
+
+  let mine = {}; try { mine = JSON.parse(localStorage.getItem('wsCal')||'{}'); } catch(e) {}
+  const saveMine = () => { try { localStorage.setItem('wsCal', JSON.stringify(mine)); } catch(e) {} };
+  const evs = k => (fixed[k]||[]).concat((mine[k]||[]).map((t,i)=>({kind:'me', t, i})));
+
+  let view = new Date(today.getFullYear(), today.getMonth(), 1), sel = new Date(today);
+  const drawCal = () => {
+    const y = view.getFullYear(), m = view.getMonth();
+    $('ym').textContent = `${y}년 ${m+1}월`;
+    const first = new Date(y,m,1).getDay(), days = new Date(y,m+1,0).getDate();
+    let h = [...WD].map(w=>`<div class="w">${w}</div>`).join('');
+    for (let i=0;i<first;i++) h += '<button type="button" class="out" tabindex="-1" aria-hidden="true"></button>';
+    for (let d=1; d<=days; d++) {
+      const dt = new Date(y,m,d), k = key(dt), kinds = [...new Set(evs(k).map(e=>e.kind))];
+      const cls = [dt.getDay()===0?'sun':dt.getDay()===6?'sat':'', +dt===+today?'today':'', +dt===+sel?'sel':''].join(' ');
+      h += `<button type="button" class="${cls}" data-k="${k}" aria-label="${m+1}월 ${d}일 일정 ${evs(k).length}개"><span>${d}</span><span class="dots">${kinds.slice(0,4).map(x=>`<i style="background:${K[x].c}"></i>`).join('')}</span></button>`;
+    }
+    $('cal').innerHTML = h;
+  };
+  const drawDay = () => {
+    const k = key(sel), l = evs(k).sort((a,b)=>Object.keys(K).indexOf(a.kind)-Object.keys(K).indexOf(b.kind));
+    $('dh').textContent = `${sel.getMonth()+1}월 ${sel.getDate()}일(${WD[sel.getDay()]})${+sel===+today?' · 오늘':''}`;
+    $('day').innerHTML = l.length ? l.map(e=>`<div class="ev"><i style="background:${K[e.kind].c}"></i>${esc(e.t)}${e.kind==='me'?`<button type="button" data-del="${e.i}">지우기</button>`:`<small>${K[e.kind].n}</small>`}</div>`).join('') : '<div class="empty">일정이 없습니다.</div>';
+  };
+  $('lg').innerHTML = Object.values(K).map(x=>`<span><i style="background:${x.c}"></i>${x.n}</span>`).join('');
+  $('cal').addEventListener('click', e => { const b = e.target.closest('[data-k]'); if (!b) return; const [y,m,d] = b.dataset.k.split('-').map(Number); sel = new Date(y,m-1,d); drawCal(); drawDay(); });
+  $('prev').addEventListener('click', () => { view.setMonth(view.getMonth()-1); drawCal(); });
+  $('next').addEventListener('click', () => { view.setMonth(view.getMonth()+1); drawCal(); });
+  $('day').addEventListener('click', e => { const b = e.target.closest('[data-del]'); if (!b) return; const k = key(sel); mine[k].splice(+b.dataset.del,1); if (!mine[k].length) delete mine[k]; saveMine(); drawCal(); drawDay(); });
+  $('add').addEventListener('submit', e => { e.preventDefault(); const t = $('memo').value.trim(); if (!t) return; const k = key(sel); (mine[k] = mine[k]||[]).push(t); $('memo').value=''; saveMine(); drawCal(); drawDay(); toast('내 일정에 추가했어요.'); });
+  drawCal(); drawDay();
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>단어 시험</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+body{padding-bottom:24px}
+.tm{font-variant-numeric:tabular-nums;font-weight:700;color:#e6cd92}
+.tm.low{color:#ff9b8f}
+.q{background:#fff;border:1px solid var(--line);border-radius:12px;padding:22px 16px;text-align:center;margin-top:14px}
+.q small{display:block;font-size:13px;color:var(--sub)}
+.q strong{display:block;font-size:30px;letter-spacing:.01em;margin-top:6px;color:var(--navy);overflow-wrap:anywhere}
+.ch{display:grid;gap:8px;margin-top:10px}
+.ch button{min-height:52px;border:1px solid var(--line);border-radius:10px;background:#fff;font:500 16px "Noto Sans KR",sans-serif;color:var(--ink);text-align:left;padding:0 16px;cursor:pointer;display:flex;gap:10px;align-items:center}
+.ch button i{font-style:normal;font-weight:700;color:var(--sub);width:1.2em}
+.ch button:active{background:#f0f1f8}
+.ch button.ok{border-color:#2f7a4f;background:#eaf6ef}
+.ch button.no{border-color:#a3342b;background:#fbecea}
+.rs{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px 16px;text-align:center;margin-top:14px}
+.rs .sc{font-size:40px;font-weight:700;color:var(--navy);line-height:1.2}
+.rs p{margin:4px 0 0;color:var(--sub);font-size:14px}
+.wl{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.wl div{display:flex;justify-content:space-between;gap:12px;padding:10px 14px;border-top:1px solid var(--line);font-size:15px}
+.wl div:first-child{border-top:0}
+.wl b{color:var(--navy)}
+.wl span{color:var(--sub);text-align:right}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.two .submit{margin-top:0}
+.ghost{background:#fff!important;color:var(--navy)!important;border:1px solid #c9cbdc!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="hb">
+    <div class="row1"><span id="mode">단어 시험 · DAY 21~22</span><a href="study.html" id="quit">그만하기</a></div>
+    <h1 id="ttl">문제 1 / 10</h1>
+    <div class="bar"><div class="t"><i id="prog"></i></div><span class="tm" id="tm">5:00</span></div>
+  </div>
+</header>
+<main id="main"></main>
+<div class="toast" id="toast" role="status"></div>
+<script src="cheer.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  // 예시 단어. 실제로는 원장님 단어 DB에서 DAY 범위로 불러옴
+  const bank = [['abandon','버리다'],['accurate','정확한'],['adapt','적응하다'],['benefit','이익'],['consume','소비하다'],['decline','감소하다'],['efficient','효율적인'],['emerge','나타나다'],['evident','분명한'],['fragile','깨지기 쉬운'],['generate','생성하다'],['inevitable','불가피한']];
+  const shuf = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+  let N = 10; const LIMIT = 300, FAILN = 3; // 실제: 40문항 중 3개 이상 틀리면 재시
+  const mk = list => list.map(([w,m]) => ({w, m, ch: shuf([m, ...shuf(bank.filter(b=>b[1]!==m)).slice(0,3).map(b=>b[1])])}));
+  // 집 숙제 1회차: 교재 순서 / 재시와 학원 시험(?mode=academy): 무작위
+  const academy = new URLSearchParams(location.search).get('mode') === 'academy';
+  let prev = 0; try { const o = JSON.parse(localStorage.getItem('wsVoc')||'{}'); if (o.range === 'DAY 21~22') prev = (o.tries||[]).length; } catch(e) {}
+  const ordered = !academy && prev === 0;
+  $('mode').textContent = `${academy ? '학원 시험' : prev ? '재시' : '집 숙제'} · DAY 21~22 · ${ordered ? '교재 순서' : '무작위'}`;
+  let qs = mk(ordered ? bank.slice(0,N) : shuf(bank).slice(0,N));
+  let cur = 0, left = LIMIT, timer, lock = false;
+  let ans = [];
+
+  const show = () => {
+    const q = qs[cur];
+    $('ttl').textContent = `문제 ${cur+1} / ${N}`;
+    $('prog').style.width = Math.round(cur/N*100)+'%';
+    $('main').innerHTML = `<div class="q"><small>알맞은 뜻을 고르세요</small><strong lang="en">${esc(q.w)}</strong></div>
+      <div class="ch">${q.ch.map((c,i)=>`<button type="button" data-i="${i}"><i>${i+1}</i>${esc(c)}</button>`).join('')}</div>`;
+    lock = false;
+  };
+  $('main').addEventListener('click', e => {
+    const b = e.target.closest('.ch button'); if (!b || lock) return;
+    lock = true;
+    const q = qs[cur], pick = q.ch[+b.dataset.i], ok = pick === q.m;
+    ans.push({w:q.w, m:q.m, pick, ok});
+    b.classList.add(ok?'ok':'no');
+    if (!ok) [...b.parentNode.children].find(x=>x.textContent.slice(1)===q.m)?.classList.add('ok');
+    setTimeout(() => { cur++; cur < N ? show() : finish(); }, ok ? 350 : 900);
+  });
+  const tick = () => {
+    left--; const m = Math.floor(left/60), s = left%60;
+    $('tm').textContent = `${m}:${String(s).padStart(2,'0')}`;
+    $('tm').classList.toggle('low', left <= 30);
+    if (left <= 0) finish();
+  };
+  const finish = () => {
+    clearInterval(timer);
+    for (let i = ans.length; i < N; i++) ans.push({w:qs[i].w, m:qs[i].m, pick:'', ok:false});
+    const right = ans.filter(a=>a.ok).length, wrong = ans.filter(a=>!a.ok);
+    const used = LIMIT - Math.max(left,0);
+    const fail = wrong.length >= FAILN;
+    let vr = {}; try { vr = JSON.parse(localStorage.getItem('wsVoc')||'{}'); } catch(e) {}
+    if (vr.range !== 'DAY 21~22') vr = {range:'DAY 21~22', tries:[]};
+    vr.tries.push({at:new Date().toISOString(), right, total:N, wrong:wrong.map(a=>[a.w,a.m])});
+    try { localStorage.setItem('wsVoc', JSON.stringify(vr)); } catch(e) {}
+    const nth = vr.tries.length;
+    $('ttl').textContent = nth > 1 ? `${nth-1}차 재시 끝` : '시험 끝';
+    $('prog').style.width = '100%';
+    $('quit').textContent = '학습으로';
+    $('main').innerHTML = `<div class="rs"><div class="sc">${right} / ${N}</div><p>${Math.floor(used/60)}분 ${used%60}초 걸림${left<=0?' · 시간 초과':''}</p>
+        <p style="margin-top:8px;font-weight:700;color:${fail?'#a3342b':'#2f7a4f'}">${fail?`${wrong.length}개 틀림 · 재시 대상`:'통과'}</p></div>
+      ${wrong.length ? `<h2>틀린 단어 ${wrong.length}개</h2><div class="wl">${wrong.map(a=>`<div><b lang="en">${esc(a.w)}</b><span>${esc(a.m)}</span></div>`).join('')}</div>` : '<h2>모두 맞혔어요</h2>'}
+      <div class="two">${fail?'<button class="submit ghost" type="button" id="again">재시 보기</button>':''}<a class="submit" href="study.html" style="display:grid;place-items:center;text-decoration:none${fail?'':';grid-column:1/-1'}">학습으로</a></div>
+      <p class="note">숙제(1회 응시)는 완료되었습니다. ${FAILN}개 이상 틀리면 재시 대상이고, 재시도 같은 범위 객관식입니다. 점수는 기록과 부모님 알림에 들어갑니다. 화면 속 단어는 예시입니다.</p>`;
+    if (!fail) setTimeout(() => cheer(`단어 시험 ${right}/${N} 통과! 숙제를 끝냈어요.`), 400);
+    const ag = $('again'); if (ag) ag.addEventListener('click', () => { $('mode').textContent = `${academy ? '학원 시험' : '재시'} · DAY 21~22 · 무작위`; qs = mk(shuf(bank).slice(0,N)); cur = 0; ans = []; left = LIMIT; $('quit').textContent='그만하기'; $('tm').textContent='5:00'; $('tm').classList.remove('low'); show(); timer = setInterval(tick,1000); });
+  };
+  $('quit').addEventListener('click', e => { if (cur < N && left > 0 && !confirmQuit()) e.preventDefault(); });
+  let warned = false;
+  const confirmQuit = () => { if (warned) return true; warned = true; const t=$('toast'); t.textContent='한 번 더 누르면 시험을 그만둡니다.'; t.classList.add('on'); setTimeout(()=>{t.classList.remove('on'); warned=false;},2500); return false; };
+  show();
+  timer = setInterval(tick, 1000);
+}
+</script>
+</body>
+</html>

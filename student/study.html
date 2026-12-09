@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>학습</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header>
+  <div class="hb">
+    <div class="row1"><span>원샘영어 학습실 · 김예시</span><a href="../index.html">로그아웃</a></div>
+    <h1>오늘의 학습</h1>
+    <p class="date" id="date"></p>
+    <div class="bar"><div class="t"><i id="prog"></i></div><span id="cnt"></span></div>
+  </div>
+</header>
+<main>
+  <h2>단어</h2>
+  <div id="voc"></div>
+  <h2>지문 예습</h2>
+  <p class="sec">강의를 끝까지 보면 지문 퀴즈가 열립니다.</p>
+  <div id="pas"></div>
+  <p class="note">화면 속 시험과 강의는 예시입니다.</p>
+</main>
+<nav>
+  <a href="index.html"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>알림장</a>
+  <a class="on" href="study.html"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>학습</a>
+  <a href="schedule.html"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>일정</a>
+  <a href="record.html"><svg viewBox="0 0 24 24"><path d="M5 19V10M12 19V5M19 19v-6"/></svg>기록</a>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const toast = m => { const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2200); };
+  const setProg = (done,total) => { $('prog').style.width=Math.round(done/total*100)+'%'; $('cnt').textContent=`${done} / ${total} 완료`; };
+  $('date').textContent = (d=>`${String(d.getFullYear()).slice(2)}년 ${d.getMonth()+1}월 ${d.getDate()}일(${'일월화수목금토'[d.getDay()]})`)(new Date()) + ' · 다음 수업 26년 12월 11일(금)';
+  document.querySelectorAll('[data-soon]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); toast('기록 메뉴는 다음에 만듭니다.'); }));
+
+  let vr = {}; try { vr = JSON.parse(localStorage.getItem('wsVoc')||'{}'); } catch(e) {}
+  const tries = vr.tries || [], lastT = tries[tries.length-1];
+  const voc = [ !lastT
+    ? {t:'단어 시험 · 숙제', d:'워드마스터 수능 2000 · DAY 21~22 · 40문항 5분', btn:'시작', href:'vocab.html'}
+    : (lastT.total - lastT.right >= 3
+      ? {t:'단어 시험 · 숙제 완료', d:`${lastT.right}/${lastT.total} · 3개 이상 틀림 · 재시 대상`, btn:'재시', href:'vocab.html', done2:true}
+      : {t:'단어 시험 · 숙제 완료', d:`${lastT.right}/${lastT.total} 통과${tries.length>1?` · 재시 ${tries.length-1}회`:''}`, btn:'다시 보기', href:'vocab.html', done2:true}) ];
+  const card = k => `<div class="card${k.done?' done':''}"><div class="tx"><b>${esc(k.t)}</b><span>${esc(k.d)}</span></div>${k.tag?`<span class="tag">${esc(k.tag)}</span>`:(k.href?`<a class="go" href="${k.href}" style="display:inline-grid;place-items:center;text-decoration:none">${esc(k.btn)}</a>`:`<button class="go" type="button">${esc(k.btn)}</button>`)}</div>`;
+  // 지문 강의: 학습실 안에서 재생(lecture.html). 끝까지 보면 지문 퀴즈가 열림
+  const vids = [
+    {id:'20', t:'지문 강의 · 20번', d:'모의고사 3월 20번 · 8분'},
+    {id:'21', t:'지문 강의 · 21번', d:'모의고사 3월 21번 · 9분'}
+  ];
+  let rec = {}; try { rec = JSON.parse(localStorage.getItem('wsLec')||'{}'); } catch(e) {}
+  const render = () => {
+    const html = vids.map(v => {
+      const r = rec['v'+v.id] || {};
+      if (r.quiz) return card({t:`${v.t} ✓`, d:`시청 완료 · 퀴즈 ${r.quiz}`, btn:'다시 보기', href:`lecture.html?v=${v.id}`});
+      if (r.done) return card({t:`${v.t} → 지문 퀴즈`, d:'강의 시청 완료 · 3문항', btn:'퀴즈', href:`quiz.html?v=${v.id}`});
+      return card({t:v.t, d:v.d + (r.max>1?' · 이어 보기':''), btn:'보기', href:`lecture.html?v=${v.id}`});
+    }).join('');
+    $('pas').innerHTML = html;
+    const all = [{done:!!lastT}].concat(vids.map(v=>({done:!!(rec['v'+v.id]||{}).quiz})));
+    setProg(all.filter(k=>k.done).length, all.length);
+  };
+  $('voc').innerHTML = voc.map(card).join('');
+  render();
+  window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });
+}
+</script>
+</body>
+</html>

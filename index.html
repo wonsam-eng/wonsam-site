@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>원샘영어 학습실</title>
+<meta name="description" content="원샘영어 재원생 학습실">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&family=Noto+Serif+KR:wght@700&display=swap" rel="stylesheet">
+<style>
+/* VOICE 학생이 매일 여는 학습실 입구. 설명 없이 바로 들어간다
+   IDEA 학원 출입문 명패
+   PICTURE 로고와 학원 이름이 크게 놓인 네이비 명패
+   COLOUR 딥 네이비 지면, 흰 글자, 차분한 골드 버튼
+   TYPE 이름 Noto Serif KR + 본문 Noto Sans KR
+   LAYOUT 노트북과 휴대폰 모두 화면 가운데 한 덩어리 */
+:root{--navy:#1a1c5c;--gold:#d6b874;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--navy);color:#fff;font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;word-break:keep-all;display:flex;flex-direction:column}
+main{flex:1;display:grid;place-items:center;padding:40px max(5vw,16px)}
+.door{width:100%;max-width:420px;text-align:center}
+.logo{display:block;width:120px;height:auto;margin:0 auto 18px}
+h1{margin:0;line-height:0}
+.name{width:180px;height:auto}
+.en{color:#d8c49c;font-size:13px;letter-spacing:.12em;margin:6px 0 22px}
+.line{color:#c9d3e0;margin:22px 0 30px}
+.btn{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:10px;font-weight:700;font-size:17px;text-decoration:none;background:linear-gradient(180deg,#e6cd92,#c9a65f);color:var(--navy);box-shadow:inset 0 1px 0 #f3e3b9}
+.btn:focus-visible,a:focus-visible{outline:3px solid #fff;outline-offset:3px}
+footer{padding:20px max(5vw,16px);text-align:center;font-size:13px;color:#9fb0c6}
+footer a{color:#dfe6ef}
+
+dialog{border:0;padding:0;border-radius:14px;width:min(380px,calc(100% - 32px));box-shadow:0 20px 50px #0008;color:#14183f;background:#fff}
+dialog::backdrop{background:#0b0c2ecc}
+.lf{padding:26px 22px;display:grid;gap:14px;text-align:left}
+.lf h2{font:700 20px "Noto Sans KR",sans-serif;margin:0;color:var(--navy)}
+.lf label{display:grid;gap:6px;font-size:14px;font-weight:500;color:#3b4064}
+.lf input{font:16px "Noto Sans KR",sans-serif;min-height:48px;padding:0 14px;border:1px solid #d5d8e6;border-radius:10px;color:#14183f;background:#fff;width:100%}
+.lf input:focus{outline:none;border-color:var(--navy);box-shadow:0 0 0 3px #1a1c5c22}
+.pw{position:relative}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);min-height:36px;padding:0 10px;border:0;background:none;color:#5b6085;font:14px "Noto Sans KR",sans-serif;cursor:pointer}
+.keep{display:flex!important;grid-template-columns:none;align-items:center;gap:8px}
+.lf .keep input{width:20px;min-height:20px;height:20px;accent-color:var(--navy)}
+.go{width:100%;border:0;cursor:pointer;font-family:"Noto Sans KR",sans-serif}
+.msg{display:none;font-size:14px;color:#a3342b;margin:0}
+.help{font-size:13px;color:#6b7092;margin:0;text-align:center}
+.x{position:absolute;right:8px;top:8px;width:40px;height:40px;border:0;background:none;font-size:22px;color:#6b7092;cursor:pointer}
+</style>
+</head>
+<body>
+<main>
+  <div class="door">
+    <img class="logo" src="logo.png" alt="원샘영어 로고" width="120" height="129">
+    <h1><img class="name" src="name.png" alt="원샘영어" width="180" height="48"></h1>
+    <p class="line">초등부터 준비하는 고등영어<br>최적의 영어 학습 플래너</p>
+    <a class="btn" href="login/index.html" id="open">학습실 들어가기</a>
+  </div>
+</main>
+<footer>
+  신고 제2020-186호<br>대구광역시 수성구 신매로4길 4-14 · 010.3115.0201<br><a href="https://m.blog.naver.com/20442045">네이버 블로그</a> · <a href="privacy/">개인정보 처리방침</a>
+</footer>
+<dialog id="dlg" aria-labelledby="lt">
+  <button class="x" id="close" type="button" aria-label="닫기">×</button>
+  <form class="lf" id="f" novalidate>
+    <h2 id="lt">학습실 로그인</h2>
+    <label for="uid">아이디<input id="uid" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="학원에서 받은 아이디"></label>
+    <label for="upw">비밀번호<span class="pw"><input id="upw" type="password" autocomplete="current-password"><button type="button" id="eye">보기</button></span></label>
+    <label class="keep" for="keep"><input id="keep" type="checkbox" checked>이 기기에서 로그인 유지</label>
+    <p class="msg" id="msg" role="alert"></p>
+    <button class="btn go" type="submit">로그인</button>
+    <p class="help">비밀번호를 잊었으면 원장님께 말씀해 주세요.</p>
+  </form>
+</dialog>
+<script>
+{
+  const d=document.getElementById('dlg'), f=document.getElementById('f'), msg=document.getElementById('msg');
+  const pw=document.getElementById('upw'), eye=document.getElementById('eye');
+  document.getElementById('open').addEventListener('click',e=>{ if(d.showModal){ e.preventDefault(); msg.style.display='none'; d.showModal(); document.getElementById('uid').focus(); } });
+  document.getElementById('close').addEventListener('click',()=>d.close());
+  d.addEventListener('click',e=>{ if(e.target===d) d.close(); });
+  eye.addEventListener('click',()=>{ const s=pw.type==='password'; pw.type=s?'text':'password'; eye.textContent=s?'숨기기':'보기'; });
+  f.addEventListener('submit',e=>{
+    e.preventDefault(); msg.style.display='block';
+    if(!document.getElementById('uid').value.trim()||!pw.value){ msg.textContent='아이디와 비밀번호를 모두 입력해 주세요.'; return; }
+    location.href='student/index.html';
+  });
+}
+</script>
+</body>
+</html>
