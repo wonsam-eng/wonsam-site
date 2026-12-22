@@ -2,6 +2,6 @@
 // url: Supabase > Project Settings > API 의 Project URL
 // key: 같은 화면의 publishable(또는 anon public) 키. 공개되어도 되는 키입니다. secret 키는 절대 넣지 마세요.
 window.WS_CONFIG = {
-  url: '',
-  key: ''
+  url: 'https://wurjqsmnttbowwzhlrio.supabase.co',
+  key: 'sb_publishable_SL0q0EHZFNRK7XwWtaviUQ_Cc-Nd6rR'
 };
