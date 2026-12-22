@@ -32,6 +32,10 @@ body{padding-bottom:24px}
 .two .submit{margin-top:0}
 .ghost{background:#fff!important;color:var(--navy)!important;border:1px solid #c9cbdc!important}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js"></script>
+<script src="../auth.js"></script>
+<script src="guard.js"></script>
 </head>
 <body>
 <header>
@@ -44,6 +48,7 @@ body{padding-bottom:24px}
 <main id="main"></main>
 <div class="toast" id="toast" role="status"></div>
 <script src="cheer.js"></script>
+<script src="words-data.js"></script>
 <script>
 {
   const $ = id => document.getElementById(id);
@@ -91,6 +96,7 @@ body{padding-bottom:24px}
     const right = ans.filter(a=>a.ok).length, wrong = ans.filter(a=>!a.ok);
     const used = LIMIT - Math.max(left,0);
     const fail = wrong.length >= FAILN;
+    wsWrong.record(ans.map(a => ({w:a.w, m:a.m, ok:a.ok})));
     let vr = {}; try { vr = JSON.parse(localStorage.getItem('wsVoc')||'{}'); } catch(e) {}
     if (vr.range !== 'DAY 21~22') vr = {range:'DAY 21~22', tries:[]};
     vr.tries.push({at:new Date().toISOString(), right, total:N, wrong:wrong.map(a=>[a.w,a.m])});
@@ -101,7 +107,7 @@ body{padding-bottom:24px}
     $('quit').textContent = '학습으로';
     $('main').innerHTML = `<div class="rs"><div class="sc">${right} / ${N}</div><p>${Math.floor(used/60)}분 ${used%60}초 걸림${left<=0?' · 시간 초과':''}</p>
         <p style="margin-top:8px;font-weight:700;color:${fail?'#a3342b':'#2f7a4f'}">${fail?`${wrong.length}개 틀림 · 재시 대상`:'통과'}</p></div>
-      ${wrong.length ? `<h2>틀린 단어 ${wrong.length}개</h2><div class="wl">${wrong.map(a=>`<div><b lang="en">${esc(a.w)}</b><span>${esc(a.m)}</span></div>`).join('')}</div>` : '<h2>모두 맞혔어요</h2>'}
+      ${wrong.length ? `<h2>틀린 단어 ${wrong.length}개 · 오답 단어장에 넣었어요</h2><div class="wl">${wrong.map(a=>`<div><b lang="en">${esc(a.w)}</b><span>${esc(a.m)}</span></div>`).join('')}</div>` : '<h2>모두 맞혔어요</h2>'}
       <div class="two">${fail?'<button class="submit ghost" type="button" id="again">재시 보기</button>':''}<a class="submit" href="study.html" style="display:grid;place-items:center;text-decoration:none${fail?'':';grid-column:1/-1'}">학습으로</a></div>
       <p class="note">숙제(1회 응시)는 완료되었습니다. ${FAILN}개 이상 틀리면 재시 대상이고, 재시도 같은 범위 객관식입니다. 점수는 기록과 부모님 알림에 들어갑니다. 화면 속 단어는 예시입니다.</p>`;
     if (!fail) setTimeout(() => cheer(`단어 시험 ${right}/${N} 통과! 숙제를 끝냈어요.`), 400);

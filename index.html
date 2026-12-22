@@ -63,14 +63,17 @@ dialog::backdrop{background:#0b0c2ecc}
   <button class="x" id="close" type="button" aria-label="닫기">×</button>
   <form class="lf" id="f" novalidate>
     <h2 id="lt">학습실 로그인</h2>
-    <label for="uid">아이디<input id="uid" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="학원에서 받은 아이디"></label>
+    <label for="uid">아이디<input id="uid" autocomplete="username" autocapitalize="off" spellcheck="false" placeholder="가입할 때 정한 아이디"></label>
     <label for="upw">비밀번호<span class="pw"><input id="upw" type="password" autocomplete="current-password"><button type="button" id="eye">보기</button></span></label>
     <label class="keep" for="keep"><input id="keep" type="checkbox" checked>이 기기에서 로그인 유지</label>
     <p class="msg" id="msg" role="alert"></p>
     <button class="btn go" type="submit">로그인</button>
-    <p class="help">비밀번호를 잊었으면 원장님께 말씀해 주세요.</p>
+    <p class="help">처음이면 <a href="signup/index.html" style="color:#1a1c5c;font-weight:700">학습실 가입</a> · 비밀번호를 잊었으면 원장님께 말씀해 주세요.</p>
   </form>
 </dialog>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="auth.js"></script>
 <script>
 {
   const d=document.getElementById('dlg'), f=document.getElementById('f'), msg=document.getElementById('msg');
@@ -81,8 +84,18 @@ dialog::backdrop{background:#0b0c2ecc}
   eye.addEventListener('click',()=>{ const s=pw.type==='password'; pw.type=s?'text':'password'; eye.textContent=s?'숨기기':'보기'; });
   f.addEventListener('submit',e=>{
     e.preventDefault(); msg.style.display='block';
-    if(!document.getElementById('uid').value.trim()||!pw.value){ msg.textContent='아이디와 비밀번호를 모두 입력해 주세요.'; return; }
-    location.href='student/index.html';
+    const id=document.getElementById('uid').value.trim().toLowerCase();
+    if(!id||!pw.value){ msg.textContent='아이디와 비밀번호를 모두 입력해 주세요.'; return; }
+    if(!ws.on){ location.href='student/index.html'; return; }
+    msg.textContent='확인 중…';
+    ws.sb.auth.signInWithPassword({email:ws.toEmail(id),password:pw.value}).then(async ({error})=>{
+      if(error){ msg.textContent='아이디나 비밀번호가 맞지 않아요.'; return; }
+      const p=await ws.profile();
+      if(!p){ msg.textContent='가입 정보를 찾지 못했어요. 원장님께 말씀해 주세요.'; await ws.sb.auth.signOut(); return; }
+      if(p.role==='admin'){ location.href='admin/index.html'; return; }
+      if(p.status!=='approved'){ msg.textContent=p.status==='pending'?'원장님 승인을 기다리고 있어요. 승인되면 들어갈 수 있어요.':'지금은 쓸 수 없는 계정이에요. 원장님께 말씀해 주세요.'; await ws.sb.auth.signOut(); return; }
+      location.href='student/index.html';
+    });
   });
 }
 </script>

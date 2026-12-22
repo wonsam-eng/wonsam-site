@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>관리실 · 가입 승인</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../student/app.css">
+<style>
+body{padding-bottom:24px}
+.st{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.st .r{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 10px;align-items:center;padding:10px 14px;border-top:1px solid var(--line)}
+.st .r:first-child{border-top:0}
+.st b{font-size:15px}
+.st small{grid-column:1;font-size:13px;color:var(--sub)}
+.st .bt{grid-row:1/3;grid-column:2;display:flex;gap:6px}
+.st button{min-height:38px;padding:0 12px;border:0;border-radius:8px;font:700 14px "Noto Sans KR",sans-serif;cursor:pointer}
+.ok{color:var(--navy);background:linear-gradient(180deg,#e6cd92,#c9a65f)}
+.no{color:var(--sub);background:#eef0f7}
+.empty{padding:12px 14px;font-size:14px;color:var(--done)}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js"></script>
+<script src="../auth.js"></script>
+</head>
+<body>
+<header>
+  <div class="hb">
+    <div class="row1"><span>원샘영어 관리실</span><a href="../index.html" id="out">로그아웃</a></div>
+    <h1>가입 승인</h1>
+    <p class="date" id="date"></p>
+  </div>
+</header>
+<main>
+  <h2 id="h1">승인 대기</h2>
+  <div class="st" id="wait"></div>
+  <h2 id="h2">학생 목록</h2>
+  <div class="st" id="all"></div>
+  <p class="note" id="note"></p>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const toast = m => { const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2200); };
+  const ph = d => String(d||'').replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
+  const d = new Date(); $('date').textContent = `${String(d.getFullYear()).slice(2)}년 ${d.getMonth()+1}월 ${d.getDate()}일(${'일월화수목금토'[d.getDay()]})`;
+  const row = (p, btns) => `<div class="r"><b>${esc(p.name)} <span style="font-weight:400;color:var(--sub);font-size:13px">${esc(p.login_id)}</span></b>
+    <small>${esc(p.school)} · 학생 ${ph(p.phone)} · 부모님 ${ph(p.parent_phone)}</small><div class="bt">${btns}</div></div>`;
+  let list = [];
+  const draw = () => {
+    const w = list.filter(p => p.status === 'pending'), a = list.filter(p => p.status !== 'pending');
+    $('h1').textContent = `승인 대기 ${w.length}명`; $('h2').textContent = `학생 목록 ${a.length}명`;
+    $('wait').innerHTML = w.length ? w.map(p => row(p, `<button class="ok" data-s="approved" data-id="${p.id}">승인</button><button class="no" data-s="stopped" data-id="${p.id}">거절</button>`)).join('') : '<div class="empty">대기 중인 가입 신청이 없습니다.</div>';
+    $('all').innerHTML = a.length ? a.map(p => row(p, p.status === 'approved' ? `<button class="no" data-s="stopped" data-id="${p.id}">중지</button>` : `<button class="ok" data-s="approved" data-id="${p.id}">다시 열기</button>`)).join('') : '<div class="empty">아직 학생이 없습니다.</div>';
+  };
+  const load = async () => {
+    if (!ws.on) { list = [{id:'1',name:'김예시',login_id:'kimyesi',school:'대구○○고',phone:'01012345678',parent_phone:'01087654321',status:'pending'},{id:'2',name:'이샘플',login_id:'leesample',school:'대구△△고',phone:'01022223333',parent_phone:'01044445555',status:'approved'}];
+      $('note').textContent = '아직 Supabase가 연결되지 않아 예시 학생이 보입니다.'; draw(); return; }
+    const me = await ws.profile();
+    if (!me || me.role !== 'admin') { location.replace('../index.html'); return; }
+    const { data, error } = await ws.sb.from('profiles').select('*').eq('role','student').order('created_at', {ascending:false});
+    if (error) { toast('목록을 불러오지 못했어요.'); return; }
+    list = data; draw();
+  };
+  document.querySelector('main').addEventListener('click', async e => {
+    const b = e.target.closest('button[data-id]'); if (!b) return;
+    const p = list.find(x => x.id === b.dataset.id); if (!p) return;
+    if (ws.on) { const { error } = await ws.sb.from('profiles').update({status: b.dataset.s}).eq('id', p.id); if (error) { toast('바꾸지 못했어요.'); return; } }
+    p.status = b.dataset.s; draw();
+    toast(b.dataset.s === 'approved' ? `${p.name} 학생을 승인했어요.` : `${p.name} 학생을 막았어요.`);
+  });
+  $('out').addEventListener('click', async e => { if (!ws.on) return; e.preventDefault(); await ws.sb.auth.signOut(); location.href = '../index.html'; });
+  load();
+}
+</script>
+</body>
+</html>

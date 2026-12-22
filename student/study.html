@@ -7,6 +7,10 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="app.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js"></script>
+<script src="../auth.js"></script>
+<script src="guard.js"></script>
 </head>
 <body>
 <header>
@@ -66,6 +70,8 @@
     const all = [{done:!!lastT}].concat(vids.map(v=>({done:!!(rec['v'+v.id]||{}).quiz})));
     setProg(all.filter(k=>k.done).length, all.length);
   };
+  let wn = 0; try { wn = Object.keys(JSON.parse(localStorage.getItem('wsWrong')||'{}')).length; } catch(e) {}
+  voc.unshift({t:'단어장', d:`카드로 외우기 · 발음 듣기${wn?` · 오답 ${wn}개`:''}`, btn:'열기', href:'words.html'});
   $('voc').innerHTML = voc.map(card).join('');
   render();
   window.addEventListener('pageshow', e => { if (e.persisted) location.reload(); });

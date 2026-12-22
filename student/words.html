@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>단어장</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="app.css">
+<style>
+.pick{display:flex;gap:6px;margin-top:10px;overflow-x:auto}
+.pick button{flex:none;min-height:38px;padding:0 14px;border:1px solid var(--line);border-radius:99px;background:#fff;font:500 14px "Noto Sans KR",sans-serif;color:var(--sub);cursor:pointer}
+.pick button.on{background:var(--navy);border-color:var(--navy);color:#fff;font-weight:700}
+.fc{position:relative;background:#fff;border:1px solid var(--line);border-radius:14px;min-height:210px;margin-top:10px;display:grid;place-items:center;text-align:center;padding:24px 16px;cursor:pointer;user-select:none}
+.fc .w{font-size:32px;font-weight:700;color:var(--navy);overflow-wrap:anywhere}
+.fc .m{font-size:21px;margin-top:8px;color:var(--ink);visibility:hidden}
+.fc.open .m{visibility:visible}
+.fc .tap{font-size:13px;color:var(--done);margin-top:12px}
+.fc.open .tap{visibility:hidden}
+.fc .say{position:absolute;top:10px;right:10px;width:44px;height:44px;border:0;border-radius:50%;background:#eef0f7;color:var(--navy);display:grid;place-items:center;cursor:pointer}
+.fc .say svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2}
+.fc .n{position:absolute;top:14px;left:16px;font-size:13px;color:var(--sub)}
+.ans{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.ans button{min-height:52px;border:0;border-radius:10px;font:700 16px "Noto Sans KR",sans-serif;cursor:pointer}
+.ans .no{background:#fbecea;color:#a3342b}
+.ans .yes{background:#eaf6ef;color:#1f5e3a}
+.end{background:#fff;border:1px solid var(--line);border-radius:14px;padding:22px 16px;margin-top:10px;text-align:center}
+.end b{display:block;font-size:20px;color:var(--navy)}
+.end p{margin:4px 0 14px;color:var(--sub);font-size:14px}
+.wl{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin-top:10px}
+.wl .r{display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;gap:8px;padding:6px 12px 6px 4px;border-top:1px solid var(--line)}
+.wl .r:first-child{border-top:0}
+.wl .r button{width:40px;height:40px;border:0;background:none;color:var(--navy);display:grid;place-items:center;cursor:pointer}
+.wl .r button svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2}
+.wl b{font-size:16px;color:var(--navy)}
+.wl span{font-size:14px;color:var(--sub)}
+.wl small{font-size:12px;color:#a3342b;white-space:nowrap}
+.wl small.g{color:#1f5e3a}
+.empty{padding:14px;font-size:14px;color:var(--done);text-align:center}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../config.js"></script>
+<script src="../auth.js"></script>
+<script src="guard.js"></script>
+</head>
+<body>
+<header>
+  <div class="hb">
+    <div class="row1"><span>원샘영어 학습실 · 김예시</span><a href="study.html">학습으로</a></div>
+    <h1>단어장</h1>
+    <div class="bar"><div class="t"><i id="prog"></i></div><span id="cnt"></span></div>
+  </div>
+</header>
+<main>
+  <div class="seg"><a href="#" class="on" id="tc">카드 외우기</a><a href="#" id="tw">오답 단어장</a></div>
+  <section id="pc">
+    <div class="pick" id="days"></div>
+    <div id="card"></div>
+  </section>
+  <section id="pw" hidden>
+    <div class="wl" id="wl"></div>
+    <p class="note">시험에서 틀린 단어가 자동으로 모입니다. 그 뒤 시험에서 두 번 연속 맞히면 빠져요.</p>
+  </section>
+</main>
+<nav>
+  <a href="index.html"><svg viewBox="0 0 24 24"><path d="M5 12l4 4 10-10"/></svg>알림장</a>
+  <a class="on" href="study.html"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M10 9l5 3-5 3z"/></svg>학습</a>
+  <a href="schedule.html"><svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>일정</a>
+  <a href="record.html"><svg viewBox="0 0 24 24"><path d="M5 19V10M12 19V5M19 19v-6"/></svg>기록</a>
+</nav>
+<div class="toast" id="toast" role="status"></div>
+<script src="words-data.js"></script>
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const toast = m => { const t=$('toast'); t.textContent=m; t.classList.add('on'); clearTimeout(t._h); t._h=setTimeout(()=>t.classList.remove('on'),2200); };
+  const SPK = '<svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M19 6a8 8 0 0 1 0 12"/></svg>';
+  const say = w => { if (!wsSay(w)) toast('이 기기에서는 발음 듣기가 안 돼요.'); };
+  const D = WS_WORDS.days, names = Object.keys(D);
+
+  // 카드 외우기: 몰라요 단어만 다시 나옴
+  let day = names[names.length-1], queue = [], total = 0, known = 0, round = 1, open = false;
+  const setProg = () => { $('prog').style.width = (total ? Math.round(known/total*100) : 0)+'%'; $('cnt').textContent = `${known} / ${total} 외움`; };
+  const start = d => {
+    day = d; queue = D[d].slice(); total = queue.length; known = 0; round = 1;
+    $('days').innerHTML = names.map(n=>`<button type="button" class="${n===day?'on':''}" data-d="${esc(n)}">${esc(n)}</button>`).join('') + `<button type="button" data-d="*" class="${day==='*'?'on':''}">전체 섞기</button>`;
+    draw(); setProg();
+  };
+  const draw = () => {
+    open = false;
+    if (!queue.length) {
+      $('card').innerHTML = `<div class="end"><b>${esc(day==='*'?'전체':day)} 모두 외웠어요!</b><p>${round>1?`몰라요 ${round-1}번을 다시 외워서 끝냈어요.`:'한 번에 다 알았어요.'} 이제 단어 시험을 봐 볼까요?</p><a class="submit" href="vocab.html" style="display:grid;place-items:center;text-decoration:none">단어 시험 보러 가기</a><button class="submit" type="button" id="again" style="background:#fff;color:var(--navy);border:1px solid #c9cbdc">처음부터 다시</button></div>`;
+      $('again').onclick = () => start(day); return;
+    }
+    const [w, m] = queue[0];
+    $('card').innerHTML = `<div class="fc" id="fc" role="button" tabindex="0" aria-label="눌러서 뜻 보기"><span class="n">남은 ${queue.length}개</span>
+      <button class="say" type="button" id="say" aria-label="발음 듣기">${SPK}</button>
+      <div><div class="w" lang="en">${esc(w)}</div><div class="m">${esc(m)}</div><div class="tap">눌러서 뜻 보기</div></div></div>
+      <div class="ans"><button class="no" type="button" id="no">몰라요</button><button class="yes" type="button" id="yes">알아요</button></div>`;
+    $('say').onclick = e => { e.stopPropagation(); say(w); };
+    const flip = () => { open = !open; $('fc').classList.toggle('open', open); };
+    $('fc').onclick = flip; $('fc').onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); flip(); } };
+    const next = ok => {
+      const c = queue.shift();
+      if (ok) known++; else { queue.push(c); round++; }
+      setProg(); draw();
+    };
+    $('no').onclick = () => { if (!open) { flip(); return; } next(false); };
+    $('yes').onclick = () => next(true);
+  };
+  $('days').addEventListener('click', e => { const b = e.target.closest('[data-d]'); if (!b) return;
+    if (b.dataset.d === '*') { const all = names.flatMap(n=>D[n]); for (let i=all.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[all[i],all[j]]=[all[j],all[i]];} day='*'; queue=all; total=all.length; known=0; round=1;
+      $('days').querySelectorAll('button').forEach(x=>x.classList.toggle('on', x===b)); draw(); setProg(); }
+    else start(b.dataset.d); });
+
+  // 오답 단어장
+  const drawWrong = () => {
+    const o = wsWrong.get(), ks = Object.keys(o);
+    $('tw').textContent = `오답 단어장${ks.length?` ${ks.length}`:''}`;
+    $('wl').innerHTML = ks.length ? ks.sort((a,b)=>(o[b].miss||1)-(o[a].miss||1)).map(w=>`<div class="r"><button type="button" data-w="${esc(w)}" aria-label="${esc(w)} 발음">${SPK}</button><div><b lang="en">${esc(w)}</b> <span>${esc(o[w].m)}</span></div><small class="${o[w].streak?'g':''}">${o[w].streak?'1번 맞힘':`${o[w].miss||1}번 틀림`}</small></div>`).join('')
+      : '<div class="empty">틀린 단어가 없어요. 단어 시험에서 틀린 단어가 여기에 모여요.</div>';
+  };
+  $('wl').addEventListener('click', e => { const b = e.target.closest('[data-w]'); if (b) say(b.dataset.w); });
+  const tab = w => { $('tc').classList.toggle('on', !w); $('tw').classList.toggle('on', w); $('pc').hidden = w; $('pw').hidden = !w; if (w) drawWrong(); };
+  $('tc').onclick = e => { e.preventDefault(); tab(false); };
+  $('tw').onclick = e => { e.preventDefault(); tab(true); };
+  if ('speechSynthesis' in window) speechSynthesis.getVoices();
+  start(day); drawWrong();
+  if (location.hash === '#wrong') tab(true);
+}
+</script>
+</body>
+</html>
